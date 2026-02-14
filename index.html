@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>vomex.bio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  height:100vh;
+  font-family:system-ui,sans-serif;
+  color:white;
+  overflow:hidden;
+}
+
+.overlay-img {
+  position: fixed;      
+  bottom: 630px;
+  left: 910px;
+
+  width: 100px;
+  height: 100px;
+
+  border-radius: 50%;
+  object-fit: cover;
+
+  z-index: 9999;
+  pointer-events: none; 
+}
+
+.vomex-title {
+position: fixed;     
+  bottom: 400px;
+  left: 725px;
+
+  font-size: 50px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  pointer-events: none; 
+}
+
+video.bg{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  filter:brightness(.35) blur(2px);
+  z-index:-2;
+}
+audio{display:none}
+
+.center{
+  height:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  
+}
+.stack{
+  width:520px;
+  display:flex;
+  flex-direction:column;
+  gap:18px;
+  margin-top:40px;
+  position: fixed;
+}
+
+.card{
+  background:rgba(255,255,255,.14);
+  backdrop-filter:blur(22px);
+  border-radius:22px;
+  padding:20px;
+  box-shadow:0 20px 60px rgba(0,0,0,.55);
+}
+
+
+.profile{
+  display:flex;
+  gap:16px;
+  align-items:center;
+}
+.avatar-wrap{
+  position:relative;
+}
+#avatar{
+  width:82px;
+  height:82px;
+  border-radius:50%;
+}
+.status{
+  position:absolute;
+  bottom:6px;
+  right:6px;
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:3px solid rgba(0,0,0,.9);
+}
+.online{background:#23a55a}
+.idle{background:#f0b232}
+.dnd{background:#f23f43}
+.offline{background:#747f8d}
+
+.name{
+  font-size:22px;
+  font-weight:700;
+}
+.guild{
+  font-size:13px;
+  opacity:.65;
+  margin-left:6px;
+}
+#bio{
+  margin-top:6px;
+  font-size:14px;
+  opacity:.85;
+  min-height:18px;
+}
+
+.badges{
+  display:flex;
+  gap:6px;
+  margin-top:6px;
+}
+.badges img{
+  width:18px;
+  height:18px;
+}
+
+.activity{
+  display:flex;
+  gap:14px;
+  align-items:center;
+}
+#activityImg{
+  width:64px;
+  height:64px;
+  border-radius:12px;
+  display:none;
+}
+#activityText{
+  font-size:14px;
+  opacity:.9;
+}
+.progress{
+  height:6px;
+  background:rgba(255,255,255,.25);
+  border-radius:999px;
+  overflow:hidden;
+  margin-top:8px;
+}
+#progressBar{
+  height:100%;
+  width:0%;
+  background:white;
+}
+</style>
+</head>
+
+<body>
+
+<video class="bg" autoplay muted loop>
+  <source src="https://cdn.discordapp.com/attachments/1456386546361172082/1472189728534298797/ssstik.io_senki1_.m_1771067760992.mp4?ex=6991ab07&is=69905987&hm=075f30d727f417bec2b7251af16a096d843b7702d735bd5ac25f99e579047695&" type="video/mp4">
+</video>
+<audio autoplay loop>
+  <source src="https://cdn.discordapp.com/attachments/1456386546361172082/1472190641269379187/ssstik.io_1771067755498.mp3?ex=6991abe0&is=69905a60&hm=9eff07d28972f61cc0d06c8e81546483b051fd6a224c7c6f15ff8ef6f31aa51c&" type="audio/mpeg">
+</audio>
+
+<div class="center">
+<div class="stack">
+
+  <div class="card">
+    <div class="profile">
+      <div class="avatar-wrap">
+        <img id="avatar">
+        <div id="statusDot" class="status offline"></div>
+      </div>
+      <div>
+        <div class="name">
+          <span id="username">Loading…</span>
+          <span id="guild" class="guild"></span>
+        </div>
+        <div class="badges" id="badges"></div>
+        <div id="bio"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="card">
+    <div class="activity">
+      <img id="activityImg">
+      <div id="activityText">No activity</div>
+    </div>
+    <div class="progress"><div id="progressBar"></div></div>
+  </div>
+
+</div>
+</div>
+
+<script>
+const DISCORD_ID = "1444402013918990548";
+
+const BIO_LINES = [
+  "@idverification",
+  "Learning HTML, CSS, JS and C++",
+  "Lethal.bio might release soon or never idc"
+];
+
+const badgeMap = {
+  1:"staff",
+  2:"partner",
+  4:"hypesquad",
+  8:"bughunter",
+  64:"bravery",
+  128:"brilliance",
+  256:"balance",
+  512:"early",
+  16384:"nitro"
+};
+
+const avatar = document.getElementById("avatar");
+const username = document.getElementById("username");
+const guild = document.getElementById("guild");
+const statusDot = document.getElementById("statusDot");
+const bio = document.getElementById("bio");
+const badges = document.getElementById("badges");
+const activityImg = document.getElementById("activityImg");
+const activityText = document.getElementById("activityText");
+const progressBar = document.getElementById("progressBar");
+
+let bioLine = 0;
+let bioChar = 0;
+
+function typeBio(){
+  if(bioChar < BIO_LINES[bioLine].length){
+    bio.textContent += BIO_LINES[bioLine][bioChar++];
+    setTimeout(typeBio, 55);
+  } else {
+    setTimeout(()=>{
+      bio.textContent = "";
+      bioChar = 0;
+      bioLine = (bioLine + 1) % BIO_LINES.length;
+      typeBio();
+    }, 1200);
+  }
+}
+
+fetch(`https://api.lanyard.rest/v1/users/${DISCORD_ID}`)
+.then(res => res.json())
+.then(({data}) => {
+  const u = data.discord_user;
+
+  const ext = u.avatar.startsWith("a_") ? "gif" : "png";
+  avatar.src = `https://cdn.discordapp.com/avatars/${u.id}/${u.avatar}.${ext}?size=256`;
+  username.textContent = u.username;
+
+  statusDot.className = `status ${data.discord_status}`;
+
+  if(data.clan?.tag){
+    guild.textContent = `[${data.clan.tag}]`;
+  }
+
+  badges.innerHTML = "";
+  Object.entries(badgeMap).forEach(([bit, name]) => {
+    if ((u.public_flags & bit) === Number(bit)) {
+      const img = document.createElement("img");
+      img.src = `https://raw.githubusercontent.com/discord-userdoccers/discord-assets/main/badges/${name}.svg`;
+      badges.appendChild(img);
+    }
+  });
+
+  if(data.spotify){
+    activityImg.style.display = "block";
+    activityImg.src = data.spotify.album_art_url;
+    activityText.textContent = `${data.spotify.song} — ${data.spotify.artist}`;
+    setInterval(()=>{
+      const elapsed = Date.now() - data.spotify.timestamps.start;
+      const total = data.spotify.timestamps.end - data.spotify.timestamps.start;
+      progressBar.style.width = `${Math.min(100, (elapsed / total) * 100)}%`;
+    },1000);
+  } else {
+    const game = data.activities.find(a => a.type === 0);
+    if(game){
+      activityText.textContent = game.name;
+      progressBar.style.width = "100%";
+    }
+  }
+
+  typeBio();
+})
+.catch(err => {
+  console.error("Discord fetch failed:", err);
+});
+</script>
+
+</body>
+</html>
